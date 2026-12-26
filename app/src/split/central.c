@@ -57,6 +57,13 @@ int zmk_split_transport_central_peripheral_event_handler(
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
     case ZMK_SPLIT_TRANSPORT_PERIPHERAL_EVENT_TYPE_BATTERY_EVENT: {
+        // The BLE transport also queues this event when the host disconnects. That connection has
+        // no peripheral slot, so the source is out of range.
+        if (source >= ARRAY_SIZE(peripheral_battery_levels)) {
+            LOG_WRN("Ignoring battery event from out of range peripheral %d", source);
+            return -EINVAL;
+        }
+
         struct zmk_peripheral_battery_state_changed battery_ev = {
             .source = source,
             .state_of_charge = ev.data.battery_event.level,
